@@ -8,7 +8,7 @@ use yew_icons::{Icon, IconId};
 mod marker;
 mod zone;
 
-use crate::marker::{ALL_ELMS_ICONS, ALL_M0R_ICONS, BreadcrumbLine, ElmMarker, Marker::{self, Elms, M0r}, MarkerTypes, Position3D, build_elms_string, build_m0r_string, get_marker_id, get_svg, hex_to_rgba, lines_to_string, m0r_texture_to_og, parse_elms_string, parse_lines_string, parse_m0r_string, rgba_to_hex_string, set_marker_active};
+use crate::marker::{ALL_ELMS_ICONS, ALL_M0R_ICONS, BreadcrumbLine, ElmMarker, M0rMarker, Marker::{self, Elms, M0r}, MarkerTypes, Position3D, build_elms_string, build_m0r_string, get_marker_id, get_svg, hex_to_rgba, lines_to_string, m0r_texture_to_og, parse_elms_string, parse_lines_string, parse_m0r_string, rgba_to_hex_string, set_marker_active};
 use crate::zone::{Map, populate_zone_data};
 
 #[derive(Properties, PartialEq)]
@@ -361,11 +361,14 @@ fn marker_list_panel(props: &MarkerListPanelProps) -> Html {
     let zone_template = props.zone_markers.clone();
     let on_update_cb  = props.on_update.clone();
     let icon_picker_for = use_state(|| None::<usize>);
+    let world_boundaries = props.world_bounds.clone();
 
     let update_marker = {
+
         let current = current.clone();
         let zone_for_upd  = zone_template.clone();
         let emit_for_upd  = on_update_cb.clone();
+        let world_boundaries = world_boundaries.clone();
         Callback::from(move |(pos, field, val): (usize, String, String)| {
             let mut new_current = (*current).clone();
             if let Some(m) = new_current.get_mut(pos) {
@@ -374,7 +377,19 @@ fn marker_list_panel(props: &MarkerListPanelProps) -> Html {
                         match m {
                             Marker::Elms(marker) => {marker.position.x = x},
                             Marker::M0r(marker) => {marker.position.x = x}
-                        } 
+                        }
+                    } else if let Ok(x_f32) = val.parse::<f32>() {
+                        let x = if x_f32 >= 0.0 && x_f32 <= 1.0 {
+                            let (x_min, x_max, _, _) = world_boundaries;
+                            let x_delta = (x_max - x_min) * x_f32;
+                            (x_min + x_delta) as i32
+                        } else {
+                            x_f32 as i32
+                        };
+                        match m {
+                            Marker::Elms(marker) => {marker.position.x = x},
+                            Marker::M0r(marker) => {marker.position.x = x}
+                        }
                     },
                     "y" => if let Ok(y) = val.parse() { 
                         match m {
@@ -386,7 +401,19 @@ fn marker_list_panel(props: &MarkerListPanelProps) -> Html {
                         match m {
                             Marker::Elms(marker) => {marker.position.z = z},
                             Marker::M0r(marker) => {marker.position.z = z}
-                        } 
+                        }
+                    } else if let Ok(z_f32) = val.parse::<f32>() {
+                        let z = if z_f32 >= 0.0 && z_f32 <= 1.0 {
+                            let (_, _, z_min, z_max) = world_boundaries;
+                            let z_delta = (z_max - z_min) * z_f32;
+                            (z_min + z_delta) as i32
+                        } else {
+                            z_f32 as i32
+                        };
+                        match m {
+                            Marker::Elms(marker) => {marker.position.z = z},
+                            Marker::M0r(marker) => {marker.position.z = z}
+                        }
                     },
                     "icon" => {
                         match m {
@@ -1094,6 +1121,7 @@ fn app() -> Html {
         let pan = pan.clone();
         Callback::from(move |e: MouseEvent| {
             e.prevent_default();
+            let ctrl = e.ctrl_key();
 
             if let Some(canvas) = e.target_dyn_into::<HtmlCanvasElement>() {
                 let canvas_rect = canvas.get_bounding_client_rect();
@@ -1117,22 +1145,40 @@ fn app() -> Html {
                     let pos_y = scale.y.unwrap_or(0.0);
                     let pos_z = scale.min_z as f64 + nz * (scale.max_z - scale.min_z) as f64;
 
-                    let marker = ElmMarker {
-                        active: true,
-                        icon: "squares/marker_lightblue.png".into(),
-                        position: Position3D {
-                            x: pos_x.round() as i32,
-                            y: pos_y.round() as i32,
-                            z: pos_z.round() as i32,
-                        },
-                        size: 1,
-                        id: parsed_markers.get(&zone.id).map(|v| v.len() as u16).unwrap_or(0),
-                        map_id: map.map_id,
+                    let marker = if ctrl {
+                        Marker::M0r(M0rMarker {
+                            position: Position3D {
+                                x: pos_x.round() as i32,
+                                y: pos_y.round() as i32,
+                                z: pos_z.round() as i32,
+                            },
+                            background_texture: marker::M0rTexture::Known(marker::M0rIcon::Chevron),
+                            text: None,
+                            size: 1.0,
+                            colour: (0, 255, 166, 255),
+                            orientation: None,
+                            active: true,
+                            id: parsed_markers.get(&zone.id).map(|v| v.len() as u16).unwrap_or(0),
+                            map_id: map.map_id,
+                        })
+                    } else {
+                        Marker::Elms(ElmMarker {
+                            active: true,
+                            icon: "squares/marker_lightblue.png".into(),
+                            position: Position3D {
+                                x: pos_x.round() as i32,
+                                y: pos_y.round() as i32,
+                                z: pos_z.round() as i32,
+                            },
+                            size: 1,
+                            id: parsed_markers.get(&zone.id).map(|v| v.len() as u16).unwrap_or(0),
+                            map_id: map.map_id,
+                        })
                     };
 
                     let mut new_map = (*parsed_markers).clone();
                     let entry = new_map.entry(zone.id).or_default();
-                    entry.push(Elms(marker));
+                    entry.push(marker);
                     parsed_markers.set(new_map);
                 }
             }
@@ -1465,7 +1511,7 @@ fn app() -> Html {
                         oninput={oninput}
                         value={(*marker_input).clone()}
                         autofocus=true
-                        placeholder="Paste an Elm's string to view and modify it. This will change the selected zone automatically. Right click to place a new marker. Note that a player is approximately 100 units (1 metre) wide."
+                        placeholder="Paste an Elm's, M0R Marker or Breadcrumbs string to view or modify it. Right click to place a new Elm's marker, or hold ctrl while right clicking to place a M0R Marker. Note that a player is approximately 100 units (1 metre) wide."
                         style="
                             width: 80%;
                             border-radius: 1em;

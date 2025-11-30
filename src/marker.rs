@@ -816,6 +816,12 @@ pub fn get_timestamp() -> String {
 }
 
 pub fn build_m0r_string(markers_by_zone: &HashMap<u16, Vec<Marker>>) -> String {
+    if !markers_by_zone.values().any(|markers| {
+        markers.iter().any(|m| matches!(m, Marker::M0r(_)))
+    }) {
+        return String::new();
+    }
+    
     let mut result = String::new();
 
     for (zone_id, markers) in markers_by_zone {
