@@ -517,6 +517,22 @@ const MAP_METAS: &[MapMeta] = &[
         count: 4,
         map_scale_data: MapScaleData { y: None, scale_factor: 0.0000526761, min_x: 15508.0, max_x: 34491.0, min_z: 65574.0, max_z: 84558.0 }
     },
+    MapMeta {
+        name: "AvA Whole",
+        map_id: 16,
+        zone_id: 181,
+        slug: "cyrodiil/ava_whole_",
+        count: 5,
+        map_scale_data: MapScaleData { y: None, scale_factor: 0.000001, min_x: 0.0, max_x: 1000000.0, min_z: 0.0, max_z: 1000000.0 }
+    },
+    MapMeta {
+        name: "Opulent Ordeal",
+        map_id: 2796,
+        zone_id: 1565,
+        slug: "fargrave/u49_avz_trialboss01_",
+        count: 4,
+        map_scale_data: MapScaleData { y: None, scale_factor: 0.0000216821, min_x: 27019.0, max_x: 73140.0, min_z: 21963.0, max_z: 68084.0}
+    }
 ];
 
 fn populate_map_data() -> Vec<Map> {
@@ -573,7 +589,9 @@ pub fn populate_zone_data() -> Vec<Zone> {
                     1427 => "Sanity's Edge".to_string(),
                     1478 => "Lucent Citadel".to_string(),
                     1548 => "Ossein Cage".to_string(),
-                    _ => "Unknown Map".to_string(),     
+                    1565 => "Opulent Ordeal".to_string(),
+                    181 => "Cyrodiil".to_string(),
+                    _ => "Unknown Map".to_string(),
                 } 
             } 
         })
