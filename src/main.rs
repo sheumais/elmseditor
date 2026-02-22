@@ -430,9 +430,9 @@ fn marker_list_panel(props: &MarkerListPanelProps) -> Html {
                     "pitch" => {
                         match m {
                             Marker::M0r(marker) => {
-                                let new_pitch = val.parse::<i8>();
+                                let new_pitch = val.parse::<i16>();
                                 if new_pitch.is_err() {marker.orientation = None} else {
-                                    let pitch = new_pitch.unwrap().clamp(-90, 90);
+                                    let pitch = new_pitch.unwrap().clamp(-180, 180);
                                     if let Some(existing) = marker.orientation {
                                         marker.orientation = Some((pitch, existing.1));
                                     } else {
@@ -738,10 +738,10 @@ fn marker_list_panel(props: &MarkerListPanelProps) -> Html {
                                         <label>
                                             <input
                                                 type="number"
-                                                min="-90"
-                                                max="90"
+                                                min="-180"
+                                                max="180"
                                                 step="1"
-                                                title={format!("{} ({} to {})", "Pitch", "-90", "90")}
+                                                title={format!("{} ({} to {})", "Pitch", "-180", "180")}
                                                 value={
                                                     if let Some(existing) = marker.orientation {
                                                         existing.0.to_string()
