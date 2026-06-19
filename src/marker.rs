@@ -54,7 +54,7 @@ pub struct M0rMarker {
     /// (Pitch, Yaw)
     /// 
     /// If none, always faces player (floating)
-    pub orientation: Option<(i8, i16)>,
+    pub orientation: Option<(i16, i16)>,
     pub active: bool,
     pub id: u16,
     pub map_id: u16
@@ -764,7 +764,7 @@ pub fn parse_m0r_string(m0r_string: &str, zones: Vec<Zone>) -> HashMap<u16, Vec<
 
     for segment in pitch_field.split(';').map(str::trim).filter(|s| !s.is_empty()) {
         if let Some((p_str, idx_str)) = segment.split_once(':') {
-            if let Ok(pitch) = p_str.parse::<i8>() {
+            if let Ok(pitch) = p_str.parse::<i16>() {
                 for idx in idx_str.split(',').map(str::trim) {
                     if let Some(i) = parse_index(idx) {
                         if let Some(marker) = markers.get_mut(i) {
@@ -843,7 +843,7 @@ pub fn build_m0r_string(markers_by_zone: &HashMap<u16, Vec<Marker>>) -> String {
         let timestamp = get_timestamp();
 
         let mut size_groups: HashMap<String, Vec<usize>> = HashMap::new();
-        let mut pitch_groups: HashMap<i8, Vec<usize>> = HashMap::new();
+        let mut pitch_groups: HashMap<i16, Vec<usize>> = HashMap::new();
         let mut yaw_groups: HashMap<i16, Vec<usize>> = HashMap::new();
         let mut colour_groups: HashMap<String, Vec<usize>> = HashMap::new();
         let mut texture_groups: HashMap<M0rTexture, Vec<usize>> = HashMap::new();
